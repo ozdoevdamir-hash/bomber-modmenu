@@ -11,10 +11,10 @@ jobs:
         with:
           ndk-version: r25c
 
-      - name: Clone ImGui & Dobby
+      - name: Clone ImGui & ShadowHook
         run: |
           git clone --depth 1 -b v1.89.9 https://github.com/ocornut/imgui.git imgui
-          git clone --depth 1 --recursive https://github.com/jmpews/Dobby.git dobby
+          git clone --depth 1 --recursive https://github.com/bytedance/android-inline-hook.git shadowhook
 
       - name: Configure CMake
         run: |

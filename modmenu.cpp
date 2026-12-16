@@ -9,7 +9,7 @@
 #include "imgui.h"
 #include "imgui_impl_opengl3.h"
 #include "imgui_impl_android.h"
-#include "shadowhook.h"
+#include "And64InlineHook.hpp"
 
 #define TAG "ModMenu"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
@@ -131,7 +131,7 @@ void modmenu_init() {
     if (egl) {
         void* sym = dlsym(egl, "eglSwapBuffers");
         if (sym) {
-            shadowhook_hook_func_addr(sym, (void*)hook_eglSwapBuffers, (void**)&orig_eglSwapBuffers);
+            A64HookFunction(sym, (void*)hook_eglSwapBuffers, (void**)&orig_eglSwapBuffers);
         }
     }
 }

@@ -6,11 +6,10 @@
 #include <pthread.h>
 #include <unistd.h>
 #include <string>
-#include <vector>
 #include "imgui.h"
 #include "imgui_impl_opengl3.h"
 #include "imgui_impl_android.h"
-#include "dobby.h"
+#include "shadowhook.h"
 
 #define TAG "ModMenu"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
@@ -38,10 +37,7 @@ bool il2cppReady = false;
 void init_il2cpp() {
     if (il2cppReady) return;
     void* handle = dlopen("libil2cpp.so", RTLD_LAZY);
-    if (!handle) {
-        LOGI("libil2cpp not loaded yet");
-        return;
-    }
+    if (!handle) return;
 
     auto domain_get = (il2cpp_domain_get_t)dlsym(handle, "il2cpp_domain_get");
     auto assemblies_get = (il2cpp_domain_get_assemblies_t)dlsym(handle, "il2cpp_domain_get_assemblies");
@@ -55,21 +51,14 @@ void init_il2cpp() {
     void* domain = domain_get();
     size_t count = 0;
     void** assemblies = assemblies_get(domain, &count);
-
     void* image = nullptr;
     for (size_t i = 0; i < count; i++) {
-        if (i == 2) {
-            image = assembly_get_image(assemblies[i]);
-            break;
-        }
+        if (i == 2) { image = assembly_get_image(assemblies[i]); break; }
     }
     if (!image) return;
 
     bomberClass = il2cpp_class_from_name(image, "MalyaWka.PartyGames.Games.Bomber", "Bomber");
-    if (!bomberClass) {
-        LOGI("Bomber class not found");
-        return;
-    }
+    if (!bomberClass) return;
 
     speedField = il2cpp_class_get_field_from_name(bomberClass, "speed");
     icedField = il2cpp_class_get_field_from_name(bomberClass, "_iced");
@@ -79,7 +68,7 @@ void init_il2cpp() {
     canPushField = il2cpp_class_get_field_from_name(bomberClass, "_isPunching");
 
     il2cppReady = true;
-    LOGI("IL2CPP ready! bomberClass=%p", bomberClass);
+    LOGI("IL2CPP ready");
 }
 
 float speedValue = 8.0f;
@@ -94,16 +83,6 @@ typedef EGLBoolean (*eglSwapBuffers_t)(EGLDisplay, EGLSurface);
 eglSwapBuffers_t orig_eglSwapBuffers = nullptr;
 bool imguiInit = false;
 
-void ApplyToPlayer(void* instance) {
-    if (!instance || !il2cppReady) return;
-    il2cpp_field_set_value(instance, speedField, &speedValue);
-    il2cpp_field_set_value(instance, icedField, &icedValue);
-    il2cpp_field_set_value(instance, bombMaxField, &bombsValue);
-    il2cpp_field_set_value(instance, explosionField, &expLenValue);
-    il2cpp_field_set_value(instance, superExpField, &superExpValue);
-    il2cpp_field_set_value(instance, canPushField, &canPushValue);
-}
-
 EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
     if (!imguiInit) {
         ImGui::CreateContext();
@@ -112,13 +91,12 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
         ImGui::StyleColorsDark();
         imguiInit = true;
     }
-
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplAndroid_NewFrame();
     ImGui::NewFrame();
 
     ImGui::Begin("Bomber ModMenu");
-    ImGui::Text("Select Player (slot):");
+    ImGui::Text("Select Player:");
     ImGui::RadioButton("P1", &selectedPlayer, 0); ImGui::SameLine();
     ImGui::RadioButton("P2", &selectedPlayer, 1); ImGui::SameLine();
     ImGui::RadioButton("P3", &selectedPlayer, 2); ImGui::SameLine();
@@ -130,12 +108,10 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
     ImGui::SliderInt("Explosion Length", &expLenValue, 1, 20);
     ImGui::Checkbox("Super Explosion", &superExpValue);
     ImGui::Checkbox("Can Push", &canPushValue);
-
     ImGui::End();
 
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-
     return orig_eglSwapBuffers(dpy, surface);
 }
 
@@ -155,7 +131,7 @@ void modmenu_init() {
     if (egl) {
         void* sym = dlsym(egl, "eglSwapBuffers");
         if (sym) {
-            DobbyHook(sym, (void*)hook_eglSwapBuffers, (void**)&orig_eglSwapBuffers);
+            shadowhook_hook_func_addr(sym, (void*)hook_eglSwapBuffers, (void**)&orig_eglSwapBuffers);
         }
     }
 }

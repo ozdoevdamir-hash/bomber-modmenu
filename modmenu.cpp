@@ -3,7 +3,6 @@
 #include <dlfcn.h>
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
-#include <android/native_window.h>
 #include <pthread.h>
 #include <unistd.h>
 #include <string>
@@ -23,9 +22,9 @@ typedef void* (*il2cpp_domain_get_t)();
 typedef void** (*il2cpp_domain_get_assemblies_t)(void*, size_t*);
 typedef void* (*il2cpp_assembly_get_image_t)(void*);
 
-il2cpp_class_from_name_t il2cpp_class_from_name;
-il2cpp_class_get_field_from_name_t il2cpp_class_get_field_from_name;
-il2cpp_field_set_value_t il2cpp_field_set_value;
+il2cpp_class_from_name_t il2cpp_class_from_name = nullptr;
+il2cpp_class_get_field_from_name_t il2cpp_class_get_field_from_name = nullptr;
+il2cpp_field_set_value_t il2cpp_field_set_value = nullptr;
 
 void* bomberClass = nullptr;
 void* speedField = nullptr;
@@ -59,7 +58,7 @@ void init_il2cpp() {
 
     void* image = nullptr;
     for (size_t i = 0; i < count; i++) {
-        if (i == 2) { // Assembly-CSharp обычно 2-й
+        if (i == 2) {
             image = assembly_get_image(assemblies[i]);
             break;
         }
@@ -132,9 +131,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
     ImGui::Checkbox("Super Explosion", &superExpValue);
     ImGui::Checkbox("Can Push", &canPushValue);
 
-    if (ImGui::Button("Apply to selected")) {
-        // TODO: хранить инстансы игроков, когда найдём их через статический массив в Bombers
-    }
     ImGui::End();
 
     ImGui::Render();

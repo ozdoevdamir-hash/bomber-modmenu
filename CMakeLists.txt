@@ -4,6 +4,8 @@ project(modmenu CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+add_subdirectory(dobby)
+
 add_library(modmenu SHARED
     modmenu.cpp
     imgui/imgui.cpp
@@ -12,16 +14,16 @@ add_library(modmenu SHARED
     imgui/imgui_widgets.cpp
     imgui/backends/imgui_impl_opengl3.cpp
     imgui/backends/imgui_impl_android.cpp
-    dobby/dobby/src/dobby.c
 )
 
 target_include_directories(modmenu PRIVATE
     ${CMAKE_SOURCE_DIR}/imgui
     ${CMAKE_SOURCE_DIR}/imgui/backends
-    ${CMAKE_SOURCE_DIR}/dobby/dobby/include
+    ${CMAKE_SOURCE_DIR}/dobby/include
 )
 
 target_link_libraries(modmenu
+    dobby
     log
     android
     EGL

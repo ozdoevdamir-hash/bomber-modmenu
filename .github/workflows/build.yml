@@ -16,7 +16,7 @@ jobs:
       - name: Clone ImGui & And64InlineHook
         run: |
           git clone --depth 1 -b v1.89.9 https://github.com/ocornut/imgui.git imgui
-          git clone --depth 1 https://github.com/Rprop/And64InlineHook.git and64inlinehook
+          git clone --depth 1 https://github.com/Rprop/And64InlineHook.git hook
 
       - name: Configure CMake
         run: |

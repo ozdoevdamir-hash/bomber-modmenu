@@ -14,7 +14,7 @@ jobs:
       - name: Clone ImGui & Dobby
         run: |
           git clone --depth 1 -b v1.89.9 https://github.com/ocornut/imgui.git imgui
-          git clone --depth 1 https://github.com/bytedance/android-inline-hook.git dobby
+          git clone --depth 1 --recursive https://github.com/jmpews/Dobby.git dobby
 
       - name: Configure CMake
         run: |

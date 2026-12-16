@@ -83,16 +83,23 @@ typedef EGLBoolean (*eglSwapBuffers_t)(EGLDisplay, EGLSurface);
 eglSwapBuffers_t orig_eglSwapBuffers = nullptr;
 bool imguiInit = false;
 
+// Touch state (будут обновляться из JNI)
+float touchX = -1.0f, touchY = -1.0f;
+bool touchDown = false;
+
 EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
     if (!imguiInit) {
         ImGui::CreateContext();
         ImGui_ImplOpenGL3_Init("#version 300 es");
-        ImGui_ImplAndroid_Init(nullptr);
         ImGui::StyleColorsDark();
         imguiInit = true;
     }
+
+    ImGuiIO& io = ImGui::GetIO();
+    io.MousePos = ImVec2(touchX, touchY);
+    io.MouseDown[0] = touchDown;
+
     ImGui_ImplOpenGL3_NewFrame();
-    ImGui_ImplAndroid_NewFrame();
     ImGui::NewFrame();
 
     ImGui::Begin("Bomber ModMenu");
@@ -115,9 +122,30 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
     return orig_eglSwapBuffers(dpy, surface);
 }
 
+// JNI методы для касаний (вызывать из smali/Java)
+extern "C" JNIEXPORT void JNICALL
+Java_com_systheme_modmenu_TouchBridge_onTouch(JNIEnv* env, jclass clazz, jfloat x, jfloat y, jboolean down) {
+    touchX = x;
+    touchY = y;
+    touchDown = down;
+}
+
 void* init_thread(void*) {
     sleep(5);
     init_il2cpp();
+    // Хукаем eglSwapBuffers, когда libEGL уже загружена
+    for (int i = 0; i < 30 && !orig_eglSwapBuffers; i++) {
+        void* egl = dlopen("libEGL.so", RTLD_LAZY);
+        if (egl) {
+            void* sym = dlsym(egl, "eglSwapBuffers");
+            if (sym) {
+                And64InlineHook(sym, (void*)hook_eglSwapBuffers, (void**)&orig_eglSwapBuffers);
+                LOGI("eglSwapBuffers hooked");
+                break;
+            }
+        }
+        sleep(1);
+    }
     return nullptr;
 }
 
@@ -126,12 +154,4 @@ void modmenu_init() {
     LOGI("ModMenu loaded");
     pthread_t th;
     pthread_create(&th, nullptr, init_thread, nullptr);
-
-    void* egl = dlopen("libEGL.so", RTLD_LAZY);
-    if (egl) {
-        void* sym = dlsym(egl, "eglSwapBuffers");
-        if (sym) {
-            A64HookFunction(sym, (void*)hook_eglSwapBuffers, (void**)&orig_eglSwapBuffers);
-        }
-    }
 }

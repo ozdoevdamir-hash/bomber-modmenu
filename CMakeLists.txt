@@ -4,7 +4,7 @@ project(modmenu CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_subdirectory(shadowhook)
+add_subdirectory(shadowhook/shadowhook)
 
 add_library(modmenu SHARED
     modmenu.cpp

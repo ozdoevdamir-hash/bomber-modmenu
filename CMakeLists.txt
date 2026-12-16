@@ -4,7 +4,7 @@ project(modmenu CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_subdirectory(dobby)
+add_subdirectory(shadowhook)
 
 add_library(modmenu SHARED
     modmenu.cpp
@@ -19,11 +19,11 @@ add_library(modmenu SHARED
 target_include_directories(modmenu PRIVATE
     ${CMAKE_SOURCE_DIR}/imgui
     ${CMAKE_SOURCE_DIR}/imgui/backends
-    ${CMAKE_SOURCE_DIR}/dobby/include
+    ${CMAKE_SOURCE_DIR}/shadowhook/shadowhook/include
 )
 
 target_link_libraries(modmenu
-    dobby
+    shadowhook
     log
     android
     EGL

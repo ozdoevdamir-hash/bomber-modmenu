@@ -12,7 +12,6 @@ add_library(modmenu SHARED
     imgui/imgui_tables.cpp
     imgui/imgui_widgets.cpp
     imgui/backends/imgui_impl_opengl3.cpp
-    imgui/backends/imgui_impl_android.cpp
 )
 
 target_include_directories(modmenu PRIVATE
@@ -21,10 +20,15 @@ target_include_directories(modmenu PRIVATE
     ${CMAKE_SOURCE_DIR}/hook
 )
 
+target_compile_definitions(modmenu PRIVATE
+    IMGUI_IMPL_OPENGL_ES3
+    IMGUI_IMPL_OPENGL_LOADER_CUSTOM
+)
+
 target_link_libraries(modmenu
     log
     android
     EGL
-    GLESv2
+    GLESv3
     dl
 )
